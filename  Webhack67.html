@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>CYBER‑67 TEAM · Site Inspector</title>
+
+<style>
+body{
+  font-family: Consolas, monospace;
+  background:#02070f;
+  color:#30ffea;
+  padding:20px;
+  overflow-x:hidden;
+}
+
+/* Neon border box */
+.box{
+  border:2px solid #00ffc8;
+  padding:15px;
+  border-radius:10px;
+  margin-bottom:20px;
+  box-shadow:0 0 15px #00ffc8;
+}
+
+/* Buttons */
+input,button{
+  padding:10px;
+  border-radius:5px;
+  border:none;
+  font-weight:bold;
+  font-family:Consolas;
+}
+input{
+  width:280px;
+  background:#04101b;
+  color:#36ffe0;
+  border:1px solid #00e4c3;
+}
+button{
+  background:#00e4c3;
+  color:#002b29;
+  cursor:pointer;
+  box-shadow:0 0 10px #00ffc8;
+  transition:0.2s;
+}
+button:hover{
+  background:#1cffdd;
+  box-shadow:0 0 20px #00ffc8;
+}
+
+/* Pre style */
+pre{
+  background:#03121e;
+  padding:12px;
+  border-radius:10px;
+  border:1px solid #00e4c3;
+  max-height:350px;
+  overflow:auto;
+  box-shadow:0 0 10px #00ffc8;
+}
+
+/* Heading hacker style */
+h2,h3{
+  font-weight:bold;
+  color:#00ffc8;
+  text-shadow:0 0 10px #00ffc8;
+}
+.title{
+  font-size:26px;
+  margin-bottom:10px;
+  text-align:center;
+}
+
+/* Footer */
+.footer{
+  margin-top:40px;
+  text-align:center;
+  color:#00ffc8;
+  opacity:0.8;
+  font-size:14px;
+}
+
+/* Matrix background */
+canvas{
+  position:fixed;
+  top:0;
+  left:0;
+  pointer-events:none;
+  width:100%;
+  height:100%;
+  z-index:-1;
+}
+</style>
+</head>
+<body>
+
+<canvas id="matrix"></canvas>
+
+<h2 class="title">CYBER‑67 TEAM · SITE INSPECTOR</h2>
+
+<div class="box">
+  <input id="urlInput" placeholder="https://example.com">
+  <button id="inspectBtn">SCAN NOW</button>
+</div>
+
+<div class="box">
+<h3>Summary</h3>
+<pre id="summaryBox">Awaiting scan...</pre>
+</div>
+
+<div class="box">
+<h3>SEO REPORT</h3>
+<pre id="seoBox">—</pre>
+</div>
+
+<div class="box">
+<h3>SECURITY CHECK</h3>
+<pre id="secBox">—</pre>
+</div>
+
+<div class="box">
+<h3>TABLES</h3>
+<pre id="tableArea">—</pre>
+</div>
+
+<div class="box">
+<h3>IMAGES</h3>
+<pre id="imagesArea">—</pre>
+</div>
+
+<div class="box">
+<h3>LINKS & BROKEN LINK CHECK</h3>
+<button id="checkLinksBtn">CHECK BROKEN LINKS</button>
+<pre id="linksArea">—</pre>
+</div>
+
+<div class="footer">
+  Developed by <b>CYBER SHAKIL</b> · Powered by <b>CYBER‑67 TEAM</b>
+</div>
+
+<script>
+/* MATRIX EFFECT */
+const c = document.getElementById("matrix");
+const ctx = c.getContext("2d");
+
+c.height = window.innerHeight;
+c.width = window.innerWidth;
+
+let chars = "01";
+chars = chars.split("");
+
+let drops = [];
+for(let x = 0; x < c.width/10; x++) drops[x] = 1;
+
+function draw(){
+  ctx.fillStyle = "rgba(0, 0, 0, 0.05)";
+  ctx.fillRect(0,0,c.width,c.height);
+
+  ctx.fillStyle = "#00ffc8";
+  ctx.font = "14px Consolas";
+
+  for(let i = 0; i < drops.length; i++){
+    let text = chars[Math.floor(Math.random()*chars.length)];
+    ctx.fillText(text, i*10, drops[i]*10);
+
+    if(drops[i]*10 > c.height && Math.random()>0.975) drops[i] = 0;
+    drops[i]++;
+  }
+}
+setInterval(draw, 35);
+
+/* ——— Inspector Code ——— */
+
+const inspectBtn=document.getElementById('inspectBtn');
+const checkLinksBtn=document.getElementById('checkLinksBtn');
+const urlInput=document.getElementById('urlInput');
+const summaryBox=document.getElementById('summaryBox');
+const seoBox=document.getElementById('seoBox');
+const secBox=document.getElementById('secBox');
+const tableArea=document.getElementById('tableArea');
+const imagesArea=document.getElementById('imagesArea');
+const linksArea=document.getElementById('linksArea');
+
+let lastLinks=[];
+
+function normalizeUrl(u){
+  if(!u) return null;
+  u=u.trim();
+  if(!/^https?:\/\//i.test(u)) u='http://'+u;
+  try{return new URL(u).href}catch(e){return null;}
+}
+
+async function fetchViaProxy(url){
+  const proxy="https://api.allorigins.win/get?url="+encodeURIComponent(url);
+  const r=await fetch(proxy);
+  if(!r.ok) throw new Error("Proxy fetch failed");
+  const j=await r.json();
+  return j.contents||"";
+}
+
+function arrayToTextTable(rows){
+  if(!rows.length) return "No tables found";
+  let widths=[];
+  rows.forEach(r=>r.forEach((c,i)=>widths[i]=Math.max(widths[i]||0,(c||"").length)));
+  return rows.map(r=>r.map((c,i)=>(c||"").padEnd(widths[i]+2)).join(" | ")).join("\n");
+}
+
+inspectBtn.addEventListener("click", async ()=>{
+  const url=normalizeUrl(urlInput.value);
+  if(!url){ alert("Enter valid URL"); return; }
+
+  summaryBox.textContent="Scanning...";
+  seoBox.textContent=secBox.textContent=tableArea.textContent=imagesArea.textContent=linksArea.textContent="Loading...";
+  lastLinks=[];
+
+  try{
+    const html=await fetchViaProxy(url);
+    const doc=new DOMParser().parseFromString(html,"text/html");
+
+    const title=doc.querySelector("title")?.innerText||"N/A";
+    const meta=doc.querySelector('meta[name="description"]')?.content||"N/A";
+    const links=Array.from(doc.querySelectorAll("a")).map(a=>a.href||"").filter(Boolean);
+    lastLinks=links;
+    const images=Array.from(doc.querySelectorAll("img")).map(i=>({src:i.src||"",alt:i.alt||"",w:i.naturalWidth||0,h:i.naturalHeight||0}));
+    const tables=Array.from(doc.querySelectorAll("table"));
+    const forms=Array.from(doc.querySelectorAll("form"));
+
+    summaryBox.textContent=`URL: ${url}
+Title: ${title}
+Meta: ${meta}
+Links: ${links.length}
+Images: ${images.length}
+Tables: ${tables.length}
+Forms: ${forms.length}`;
+
+    seoBox.textContent=`Title length: ${title.length}
+Meta length: ${meta.length}
+H1 count: ${doc.querySelectorAll("h1").length}
+Images missing alt: ${images.filter(i=>!i.alt).length}`;
+
+    secBox.textContent=`HTTPS: ${url.startsWith("https")?"Yes":"No"}
+Forms: ${forms.length}
+Password fields: ${doc.querySelectorAll('input[type="password"]').length}`;
+
+    let txt="";
+    tables.forEach((tbl,i)=>{
+      const rows=Array.from(tbl.querySelectorAll("tr")).map(tr=>Array.from(tr.querySelectorAll("th,td")).map(td=>td.innerText.trim()));
+      txt+=`TABLE ${i+1}:\n${arrayToTextTable(rows)}\n\n`;
+    });
+    tableArea.textContent=txt||"No tables found";
+
+    imagesArea.textContent=images.map((im,i)=>`${i+1}. ${im.src}
+   alt:${im.alt||"[missing]"}  size:${im.w}x${im.h}`).join("\n");
+
+    linksArea.textContent=links.join("\n")||"No links found";
+
+  }catch(e){
+    summaryBox.textContent=seoBox.textContent=secBox.textContent=tableArea.textContent=imagesArea.textContent=linksArea.textContent="Error: "+e.message;
+  }
+});
+
+checkLinksBtn.addEventListener("click", async ()=>{
+  if(!lastLinks.length){ alert("No links found"); return; }
+
+  linksArea.textContent="Checking links...\n";
+  const results=[];
+
+  for(let i=0;i<lastLinks.length;i++){
+    const l=lastLinks[i];
+    linksArea.textContent+=`${i+1}. ${l} — checking...\n`;
+
+    try{
+      const r=await fetch("https://api.allorigins.win/get?url="+encodeURIComponent(l));
+      if(r.ok){
+        results.push({url:l,status:"OK"});
+        linksArea.textContent+="   OK\n";
+      }else{
+        results.push({url:l,status:"Error "+r.status});
+        linksArea.textContent+=`   Error ${r.status}\n`;
+      }
+    }catch{
+      results.push({url:l,status:"Failed"});
+      linksArea.textContent+="   Failed\n";
+    }
+
+    await new Promise(r=>setTimeout(r,200));
+  }
+
+  linksArea.textContent+=`\nDone.
+Total: ${results.length}
+OK: ${results.filter(x=>x.status==="OK").length}
+Failed: ${results.filter(x=>x.status!=="OK").length}`;
+});
+</script>
+</body>
+</html>
